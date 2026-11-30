@@ -274,8 +274,11 @@ collect_files() {
     kbrefs=$(referenced_kb_paths "$root")
   fi
 
-  for req_dir in "$root/$REQ_REL"/*/; do
+  # PRD 可能平铺在 requirements/ 根下，也可能放在功能子目录里，两种都要收；
+  # `_` 开头的是模板等内部目录，跳过。
+  for req_dir in "$root/$REQ_REL"/ "$root/$REQ_REL"/*/; do
     [ -d "$req_dir" ] || continue
+    case "$(basename "${req_dir%/}")" in _*) continue ;; esac
     if [ -n "$prd_filter" ]; then
       case "$req_dir" in *"$prd_filter"*) ;; *) continue ;; esac
     fi
