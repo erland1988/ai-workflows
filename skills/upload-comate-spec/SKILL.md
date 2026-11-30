@@ -13,7 +13,7 @@ description: "将 comate 1.0 项目的需求与变更规格（PRD + change 的 b
 
 | 顺序 | 来源 | 说明 |
 |------|------|------|
-| 1 | `comate/knowledge-base/requirements/*/PRD-*.md` | 需求文档 |
+| 1 | `comate/knowledge-base/requirements/PRD-*.md` 或 `requirements/<功能目录>/PRD-*.md` | 需求文档（平铺或放在功能子目录都收；`_` 开头的目录如 `_templates` 跳过） |
 | 2 | `comate/comate/changes/<name>/brief.md` | 变更简报：为什么做、范围、非目标、关键决定、验收示例 |
 | 3 | `comate/comate/changes/<name>/specs/<capability>/spec.md` | 行为规格：该能力的完整目标规格（可多份） |
 | 4 | `comate/comate/archive/YYYY-MM-DD-<name>/…` | 已归档的 change，产物结构与进行中相同 |

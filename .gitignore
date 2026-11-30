@@ -3,3 +3,5 @@ __pycache__/
 *.pyo
 .wip/
 .claude/
+# git-flow 本地配置
+.agents/git-flow.json

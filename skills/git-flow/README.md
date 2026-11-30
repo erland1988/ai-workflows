@@ -1,12 +1,13 @@
 # GitFlow
 
-分支流转发布流水线：从 prd 切开发分支，用 `merge <stage>` 按分支类型逐级流转 dev / test / prd，并按配置打 alpha / beta / rc 预发布 tag；另提供 `push` 一键提交推送。
+分支流转发布流水线：从 prd 切开发分支，用 `merge <stage>` 按分支类型逐级流转 dev / test / prd，并按配置打 alpha / beta / rc 预发布 tag；另提供 `commit`（只提交）与 `push`（提交并推送）。
 
 ## 快速开始
 
 ```
 git-flow init                      # 初始化配置（首次使用时执行）
 git-flow start feature 用户中心    # 从 prd 切出 feature/user-center（中文自动转英文）
+git-flow commit                    # 只提交到本地，不推送
 git-flow push                      # 一键提交并推送当前开发分支
 git-flow merge dev                 # 合并到 dev  +（按配置）打 v26.9.2-alpha.1
 git-flow merge test                # 合并到 test +（按配置）打 v26.9.2-beta.1
@@ -44,13 +45,16 @@ hotfix 先合 prd 再逐级回灌 test / dev，是为了让下游分支不缺失
 
 | 子命令 | 作用 | 副作用 |
 |--------|------|--------|
-| `init` | 初始化配置，自动探测 prd / test / dev / 远端，并检查 `.gitignore` | 写入 `.claude/git-flow.json`，必要时追加 `.gitignore` |
+| `init` | 初始化配置，自动探测 prd / test / dev / 远端，并检查 `.gitignore` | 写入 `.agents/git-flow.json`，必要时追加 `.gitignore` |
 | `start <type> <name>` | 从 prd 切 `<type>` 类型分支，中文名自动转英文，同名历史分支先判后清 | 创建分支、可选推送远端，确认后删除同名已完成分支 |
-| `push` | 当前开发分支一键 `add → commit → push`，提交信息自动生成中文描述 | 提交、推送；阶段分支上会被拦截 |
+| `commit` | 当前开发分支一键 `add → commit`，提交信息自动生成中文描述，不推送 | 仅本地提交；阶段分支上会被拦截 |
+| `push` | 当前开发分支一键 `add → commit → push`；工作区干净但有未推送提交时跳过提交直接推送 | 提交、推送；阶段分支上会被拦截 |
 | `merge <stage>` | 当前分支 → 指定阶段（`dev` / `test` / `prd`），按配置决定是否打 tag | 合并、push、（按配置）打 tag、切回原分支 |
 | `status` | 报告流水线进度 | 无（只读） |
 
 配置文件只有 `init` 会写，其余子命令不改配置；配置缺失时会提示先执行 `git-flow init`。
+
+`commit` 与 `push` 可以接力使用：先 `commit` 把改动存档到本地，需要发布时再 `push`，此时工作区已干净，`push` 会自动跳过提交步骤、直接推送已有的本地提交。
 
 `merge <stage>` 完成或中止后都会切回发起时所在的分支，不会把你留在阶段分支上。旧的 `git-flow dev/test/prd` 写法已移除，请改用 `git-flow merge <stage>`。
 
@@ -71,7 +75,7 @@ hotfix 先合 prd 再逐级回灌 test / dev，是为了让下游分支不缺失
 
 ## tag 规则
 
-是否打 tag 由 `.claude/git-flow.json` 的 `tag` 配置决定：`enabled: false` 时全部阶段都不打 tag；`enabled: true` 时只给 `stages` 中列出的阶段打（例如只保留 `["prd"]`）。旧配置没有 `tag` 字段时，默认开启且全部阶段打 tag。
+是否打 tag 由 `.agents/git-flow.json` 的 `tag` 配置决定：`enabled: false` 时全部阶段都不打 tag；`enabled: true` 时只给 `stages` 中列出的阶段打（例如只保留 `["prd"]`）。旧配置没有 `tag` 字段时，默认开启且全部阶段打 tag。
 
 | 目标分支 | 格式 | 示例 |
 |---------|------|------|
@@ -100,7 +104,7 @@ feature1 首次合 dev   → v26.9.1-alpha.1
 
 ## 配置
 
-`.claude/git-flow.json`，由 `git-flow init` 创建，其余子命令只读：
+`.agents/git-flow.json`，由 `git-flow init` 创建，其余子命令只读：
 
 ```json
 {
@@ -128,6 +132,8 @@ feature1 首次合 dev   → v26.9.1-alpha.1
 - 缺省 `tag` 字段时视为 `{ "enabled": true, "stages": <tagStage 全部阶段> }`，老项目无需改动
 - `branchTypes` 可自行增删类型，`flow` 数组决定该类型的流转顺序
 - 跳步会被拦截：如 feature 未合 test 直接执行 `merge prd`，会提示应先合 test
+- 配置文件是本地约定，`init` 会检查并提示将其加入 `.gitignore`；团队成员需各自执行 `git-flow init`
+- 旧版本放在 `.claude/git-flow.json`，`init` 会自动搬到 `.agents/git-flow.json`；新路径优先，旧文件可删
 
 ## 安全约束
 
@@ -139,7 +145,7 @@ feature1 首次合 dev   → v26.9.1-alpha.1
 4. 合并冲突中止，不自动解
 5. 同名 tag 拦截
 6. 打 tag 的阶段，tag 创建后必须 push；`tag` 关闭或阶段不在白名单时不打 tag
-7. dev / test / prd 上不直接提交，`push` 在这些分支上会被拦截
+7. dev / test / prd 上不直接提交，`commit` 与 `push` 在这些分支上都会被拦截
 8. 失败时报告「停在哪、副作用是什么、如何退回」
 9. 同一阶段重复执行会被拦截，不重复合并、不重复打 tag
 10. 旧子命令 `git-flow dev/test/prd` 已移除，提示改用 `git-flow merge <stage>`

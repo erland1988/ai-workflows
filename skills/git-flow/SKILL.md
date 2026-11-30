@@ -1,11 +1,11 @@
 ---
 name: git-flow
-description: 分支流转发布流水线——从 prd 分支切开发分支(feature/hotfix/bugfix)，用 merge <阶段> 逐级流转 dev/test/prd 并按配置打 alpha/beta/rc tag；另提供 push 一键提交推送。当用户提到发版、上线、合并到 dev/test/prd、打 tag、切发布分支、hotfix 流程、提交并推送时使用。
+description: 分支流转发布流水线——从 prd 分支切开发分支(feature/hotfix/bugfix)，用 merge <阶段> 逐级流转 dev/test/prd 并按配置打 alpha/beta/rc tag；另提供 commit 仅提交与 push 一键提交推送。当用户提到发版、上线、合并到 dev/test/prd、打 tag、切发布分支、hotfix 流程、只提交不推送、提交并推送时使用。
 ---
 
 # GitFlow
 
-分支流转发布流水线。按分支类型决定流转顺序，合并到目标分支后按配置决定是否打预发布 tag；另提供一键提交推送。
+分支流转发布流水线。按分支类型决定流转顺序，合并到目标分支后按配置决定是否打预发布 tag；另提供 `commit`（只提交）与 `push`（提交并推送）。
 
 ## 核心概念
 
@@ -37,7 +37,7 @@ description: 分支流转发布流水线——从 prd 分支切开发分支(feat
 
 ## 配置
 
-配置文件为 `.claude/git-flow.json`，由 `git-flow init` 创建，**其余子命令只读不写**：
+配置文件为 `.agents/git-flow.json`，由 `git-flow init` 创建，**其余子命令只读不写**：
 
 ```json
 {
@@ -68,14 +68,20 @@ description: 分支流转发布流水线——从 prd 分支切开发分支(feat
 读取配置：
 
 ```bash
-cat .claude/git-flow.json
+cat .agents/git-flow.json
 ```
 
 早期版本使用 `mainBranch` 字段与二档 `tagStage`（仅 dev/main），与本结构不兼容。检测到 `mainBranch` 字段时，提示重跑 `git-flow init` 或手工改字段后再执行其他子命令。
 
+早期版本的配置文件放在 `.claude/git-flow.json`，当前只认 `.agents/git-flow.json`：
+
+- `init` 发现新路径缺失、旧路径存在时，先把旧文件搬过去（`mkdir -p .agents`，再 `mv .claude/git-flow.json .agents/git-flow.json`），然后按「配置已存在」处理
+- 两处同时存在时以新路径为准，并提示旧文件可删除
+- 其余子命令不做旧路径兜底：只有旧文件时提示先执行 `git-flow init` 完成迁移
+
 ## 子命令
 
-**配置文件只有 `init` 会写**（`.claude/git-flow.json` 与 `.gitignore`）。`push` 会执行 `git add/commit/push`，`merge` 会合并、推送并按配置打 tag，其余子命令只读。配置缺失时，`init` 以外的子命令一律提示先执行 `git-flow init` 并停止。
+**配置文件只有 `init` 会写**（`.agents/git-flow.json` 与 `.gitignore`）。`commit` 会执行 `git add/commit`，`push` 会执行 `git add/commit/push`（工作区干净时只推已有提交），`merge` 会合并、推送并按配置打 tag，其余子命令只读。配置缺失时，`init` 以外的子命令一律提示先执行 `git-flow init` 并停止。
 
 不带子命令时：配置不存在 → 引导执行 `init`；已配置 → 执行 `status` 并根据结果引导下一步。
 
@@ -115,35 +121,37 @@ git remote
   远端     origin
 打 tag  ：是（dev、test、prd）
 
-将写入 .claude/git-flow.json：
+将写入 .agents/git-flow.json：
 {配置内容}
 
 确认？(Y/n)
 ```
 
-确认后写入配置。
+确认后写入配置（`.agents/` 目录不存在时先创建）。
 
 **配置就位后检查 .gitignore**（新建、覆盖、沿用已有配置，均执行）：
 
 ```bash
-git check-ignore -v .claude/git-flow.json
+git check-ignore -v .agents/git-flow.json
 ```
 
-- **已被忽略**：说明由哪条规则覆盖（如 `.gitignore:5:.claude/`），不做改动。并提示：配置不进版本库，团队成员需各自执行 `git-flow init`。
+- **已被忽略**：说明由哪条规则覆盖（如 `.gitignore:7:.agents/git-flow.json`），不做改动。并提示：配置不进版本库，团队成员需各自执行 `git-flow init`。
 - **未被忽略**：询问是否追加，默认是：
 
 ```
-.claude/git-flow.json 未被忽略，会随 git add 提交进版本库。
+.agents/git-flow.json 未被忽略，会随 git add 提交进版本库。
 是否追加到 .gitignore？(Y/n)
 ```
 
 确认后追加（`.gitignore` 不存在则创建）：
 
 ```bash
-printf '\n# git-flow 本地配置\n.claude/git-flow.json\n' >> .gitignore
+printf '\n# git-flow 本地配置\n.agents/git-flow.json\n' >> .gitignore
 ```
 
-只追加这一个路径，**不要写整个 `.claude/`**——该目录可能含团队共享配置（如 `.claude/settings.json`）。用户拒绝时保留现状，并提示该文件会被提交。
+写 `.gitignore` 时统一用 UTF-8。在 Windows 上不要用 PowerShell 的 `Add-Content` / `Set-Content`（默认走 ANSI 代码页，中文注释会写成 GBK），`Out-File -Encoding utf8` 或 bash 的 `printf` 都可以。
+
+只追加这一个路径，**不要写整个 `.agents/`**——该目录可能含团队共享内容（如 `.agents/skills/`）。用户拒绝时保留现状，并提示该文件会被提交。
 
 ### status
 
@@ -276,7 +284,7 @@ git rev-list --count origin/<prdBranch>..<prefix><slug>
 
 | 检查 | 方法 | 不通过时 |
 |------|------|---------|
-| 配置已初始化 | `.claude/git-flow.json` 存在 | 提示先执行 `git-flow init`，停止 |
+| 配置已初始化 | `.agents/git-flow.json` 存在 | 提示先执行 `git-flow init`，停止 |
 | 阶段已配置 | `<stage>` 在 `tagStage` 中存在 | 列出可用阶段，停止 |
 | 当前分支类型允许流向该目标 | 配置 `flow` 含该目标 | 提示该类型应先合哪个分支 |
 | 步序正确 | 见下方「步序校验」 | 提示应先执行前置步骤 |
@@ -341,9 +349,11 @@ git checkout $ORIG
 
 **收尾**：切回原分支后，若该分支 `flow` 已全部走完，提示用户该分支已完成使命，可自行删除（不自动删）。
 
-### push
+### commit
 
-一键完成 `git add` → 生成中文提交信息 → `commit` → `push`，用于开发分支上的日常提交。
+只提交不推送：`git add` → 生成中文提交信息 → `commit`，用于先把改动落到本地、稍后再推的场景。
+
+前置拦截、变更检查、提交信息生成规则与 `push` 完全一致，差异仅在流程止于 `commit`，不执行任何推送。
 
 **前置拦截**：当前分支是阶段分支（任一 `<stage>Branch`）时停止，提示阶段分支只接受合并，应走 `git-flow merge <stage>`。
 
@@ -354,6 +364,72 @@ git status --porcelain
 ```
 
 无输出 → 告知「没有需要提交的变更」，结束。
+
+#### 2. 展示变更并确认
+
+```bash
+git diff --stat
+git diff --stat --cached
+```
+
+展示变更摘要后询问是否继续，默认是。用户在对话中已明确要求提交时可跳过确认。
+
+#### 3. 暂存
+
+```bash
+git add .
+```
+
+失败（文件锁、权限）→ 提示错误并结束。
+
+#### 4. 生成提交信息并提交
+
+分析 `git diff --cached` 与对话上下文，生成一句简洁准确的中文提交信息：
+
+- 格式 `<type>: <description>`，type ∈ feat / fix / refactor / chore / docs / style / perf / test / ci
+- 描述 ≤ 50 字，不用句号结尾
+
+```bash
+git commit -m "<提交信息>"
+```
+
+失败 → 展示错误详情，询问用户如何处理。
+
+#### 5. 报告
+
+报告提交 hash、当前分支、变更文件数，并明确提示：**提交仅在本地，尚未推送**；需要推送时执行 `git-flow push`（会直接推送已有提交）。
+
+### push
+
+一键完成 `git add` → 生成中文提交信息 → `commit` → `push`，用于开发分支上的日常提交。工作区干净但存在未推送提交时，跳过提交直接推送。
+
+**前置拦截**：当前分支是阶段分支（任一 `<stage>Branch`）时停止，提示阶段分支只接受合并，应走 `git-flow merge <stage>`。
+
+#### 1. 检查变更与未推送提交
+
+```bash
+git status --porcelain
+git rev-parse --abbrev-ref --symbolic-full-name @{u}   # 无上游时失败
+git rev-list --count @{u}..HEAD                         # 仅在有上游时执行
+```
+
+按结果分流：
+
+| 工作区 | 未推送提交 | 处理 |
+|--------|-----------|------|
+| 有变更 | — | 继续第 2～4 步提交，再执行第 5 步推送 |
+| 干净 | > 0（有上游） | 跳过第 2～4 步，确认后直接执行第 5 步推送 |
+| 干净 | 无上游 | 询问是否用 `git push -u origin <branch>` 发布当前分支，确认后执行第 5 步 |
+| 干净 | 0（有上游） | 告知「没有需要提交或推送的内容」，结束 |
+
+跳过提交时先确认：
+
+```
+工作区干净，本地有 3 个提交未推送。
+跳过提交，直接推送？(Y/n)
+```
+
+用户拒绝 → 结束，不做任何操作。
 
 #### 2. 展示变更并确认
 
@@ -402,7 +478,7 @@ git rev-parse --abbrev-ref --symbolic-full-name @{u}
 
 **结果处理**：
 
-- 成功 → 报告提交 hash、`<branch> → origin/<branch>`、变更文件数
+- 成功 → 报告 `<branch> → origin/<branch>`、推送的提交数；本次有新提交时附上提交 hash 与变更文件数
 - 非快进拒绝 → 提示远程有更新，建议 `git pull --rebase`
 - remote 不存在 / 无权限 / 网络或认证失败 → 提示检查配置
 
@@ -488,7 +564,7 @@ git tag --list "v26.9.2-alpha.*" | wc -l
 4. **冲突即中止**，不自动解冲突。
 5. **同名 tag 存在 → 拦截**，不静默覆盖。
 6. **打 tag 的阶段，tag 创建后必须 push**，本地 tag 等于没打；`tag.enabled` 关闭或阶段不在 `tag.stages` 时不打 tag。
-7. **dev/test/prd 只接受合并**，不直接在其上提交；`push` 在这三个分支上会被拦截。
+7. **dev/test/prd 只接受合并**，不直接在其上提交；`commit` 与 `push` 在这三个分支上都会被拦截。
 8. **任一步失败 → 报告「停在哪一步、已产生的副作用、如何退回」**。
 9. **旧子命令已移除**：`git-flow dev/test/prd` 一律提示改用 `git-flow merge <stage>`，不静默兼容。
 
@@ -508,8 +584,10 @@ git tag --list "v26.9.2-alpha.*" | wc -l
 | tag 重名（仅打 tag 时） | 报告已存在的 tag，停止 |
 | 该阶段已执行过（打 tag 时已合入且有 tag；不打 tag 时已合入） | 提示该阶段已完成，停止，不重复合并 |
 | 合并成功但 tag 推送失败（仅打 tag 时） | 切回原分支，报告合并已生效，给出补推命令 |
-| `push` 在阶段分支上执行 | 拦截，提示改用 `git-flow merge <stage>` |
-| `push` 无上游分支 | 自动 `git push -u origin <branch>` |
+| `commit` / `push` 在阶段分支上执行 | 拦截，提示改用 `git-flow merge <stage>` |
+| `push` 工作区干净但有未推送提交 | 跳过提交步骤，确认后直接推送 |
+| `push` 工作区干净且无未推送提交 | 告知没有需要提交或推送的内容，结束 |
+| `push` 无上游分支 | 询问后 `git push -u origin <branch>` |
 | `push` 处于 detached HEAD | 提示先切到具体分支，停止 |
 | 目标分支不存在 | 报告并停止，提示先创建 |
 | 已切到目标分支后中止 | 先切回原分支，再报告 |
