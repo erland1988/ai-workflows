@@ -45,7 +45,7 @@ hotfix 先合 prd 再逐级回灌 test / dev，是为了让下游分支不缺失
 
 | 子命令 | 作用 | 副作用 |
 |--------|------|--------|
-| `init` | 初始化配置，自动探测 prd / test / dev / 远端，并检查 `.gitignore` | 写入 `.claude/git-flow.json`，必要时追加 `.gitignore` |
+| `init` | 初始化配置，自动探测 prd / test / dev / 远端，并检查 `.gitignore` | 写入 `.agents/git-flow.json`，必要时追加 `.gitignore` |
 | `start <type> <name>` | 从 prd 切 `<type>` 类型分支，中文名自动转英文，同名历史分支先判后清 | 创建分支、可选推送远端，确认后删除同名已完成分支 |
 | `commit` | 当前开发分支一键 `add → commit`，提交信息自动生成中文描述，不推送 | 仅本地提交；阶段分支上会被拦截 |
 | `push` | 当前开发分支一键 `add → commit → push`；工作区干净但有未推送提交时跳过提交直接推送 | 提交、推送；阶段分支上会被拦截 |
@@ -75,7 +75,7 @@ hotfix 先合 prd 再逐级回灌 test / dev，是为了让下游分支不缺失
 
 ## tag 规则
 
-是否打 tag 由 `.claude/git-flow.json` 的 `tag` 配置决定：`enabled: false` 时全部阶段都不打 tag；`enabled: true` 时只给 `stages` 中列出的阶段打（例如只保留 `["prd"]`）。旧配置没有 `tag` 字段时，默认开启且全部阶段打 tag。
+是否打 tag 由 `.agents/git-flow.json` 的 `tag` 配置决定：`enabled: false` 时全部阶段都不打 tag；`enabled: true` 时只给 `stages` 中列出的阶段打（例如只保留 `["prd"]`）。旧配置没有 `tag` 字段时，默认开启且全部阶段打 tag。
 
 | 目标分支 | 格式 | 示例 |
 |---------|------|------|
@@ -104,7 +104,7 @@ feature1 首次合 dev   → v26.9.1-alpha.1
 
 ## 配置
 
-`.claude/git-flow.json`，由 `git-flow init` 创建，其余子命令只读：
+`.agents/git-flow.json`，由 `git-flow init` 创建，其余子命令只读：
 
 ```json
 {
@@ -132,6 +132,8 @@ feature1 首次合 dev   → v26.9.1-alpha.1
 - 缺省 `tag` 字段时视为 `{ "enabled": true, "stages": <tagStage 全部阶段> }`，老项目无需改动
 - `branchTypes` 可自行增删类型，`flow` 数组决定该类型的流转顺序
 - 跳步会被拦截：如 feature 未合 test 直接执行 `merge prd`，会提示应先合 test
+- 配置文件是本地约定，`init` 会检查并提示将其加入 `.gitignore`；团队成员需各自执行 `git-flow init`
+- 旧版本放在 `.claude/git-flow.json`，`init` 会自动搬到 `.agents/git-flow.json`；新路径优先，旧文件可删
 
 ## 安全约束
 

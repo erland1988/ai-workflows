@@ -37,7 +37,7 @@ description: 分支流转发布流水线——从 prd 分支切开发分支(feat
 
 ## 配置
 
-配置文件为 `.claude/git-flow.json`，由 `git-flow init` 创建，**其余子命令只读不写**：
+配置文件为 `.agents/git-flow.json`，由 `git-flow init` 创建，**其余子命令只读不写**：
 
 ```json
 {
@@ -68,14 +68,20 @@ description: 分支流转发布流水线——从 prd 分支切开发分支(feat
 读取配置：
 
 ```bash
-cat .claude/git-flow.json
+cat .agents/git-flow.json
 ```
 
 早期版本使用 `mainBranch` 字段与二档 `tagStage`（仅 dev/main），与本结构不兼容。检测到 `mainBranch` 字段时，提示重跑 `git-flow init` 或手工改字段后再执行其他子命令。
 
+早期版本的配置文件放在 `.claude/git-flow.json`，当前只认 `.agents/git-flow.json`：
+
+- `init` 发现新路径缺失、旧路径存在时，先把旧文件搬过去（`mkdir -p .agents`，再 `mv .claude/git-flow.json .agents/git-flow.json`），然后按「配置已存在」处理
+- 两处同时存在时以新路径为准，并提示旧文件可删除
+- 其余子命令不做旧路径兜底：只有旧文件时提示先执行 `git-flow init` 完成迁移
+
 ## 子命令
 
-**配置文件只有 `init` 会写**（`.claude/git-flow.json` 与 `.gitignore`）。`commit` 会执行 `git add/commit`，`push` 会执行 `git add/commit/push`（工作区干净时只推已有提交），`merge` 会合并、推送并按配置打 tag，其余子命令只读。配置缺失时，`init` 以外的子命令一律提示先执行 `git-flow init` 并停止。
+**配置文件只有 `init` 会写**（`.agents/git-flow.json` 与 `.gitignore`）。`commit` 会执行 `git add/commit`，`push` 会执行 `git add/commit/push`（工作区干净时只推已有提交），`merge` 会合并、推送并按配置打 tag，其余子命令只读。配置缺失时，`init` 以外的子命令一律提示先执行 `git-flow init` 并停止。
 
 不带子命令时：配置不存在 → 引导执行 `init`；已配置 → 执行 `status` 并根据结果引导下一步。
 
@@ -115,35 +121,37 @@ git remote
   远端     origin
 打 tag  ：是（dev、test、prd）
 
-将写入 .claude/git-flow.json：
+将写入 .agents/git-flow.json：
 {配置内容}
 
 确认？(Y/n)
 ```
 
-确认后写入配置。
+确认后写入配置（`.agents/` 目录不存在时先创建）。
 
 **配置就位后检查 .gitignore**（新建、覆盖、沿用已有配置，均执行）：
 
 ```bash
-git check-ignore -v .claude/git-flow.json
+git check-ignore -v .agents/git-flow.json
 ```
 
-- **已被忽略**：说明由哪条规则覆盖（如 `.gitignore:5:.claude/`），不做改动。并提示：配置不进版本库，团队成员需各自执行 `git-flow init`。
+- **已被忽略**：说明由哪条规则覆盖（如 `.gitignore:7:.agents/git-flow.json`），不做改动。并提示：配置不进版本库，团队成员需各自执行 `git-flow init`。
 - **未被忽略**：询问是否追加，默认是：
 
 ```
-.claude/git-flow.json 未被忽略，会随 git add 提交进版本库。
+.agents/git-flow.json 未被忽略，会随 git add 提交进版本库。
 是否追加到 .gitignore？(Y/n)
 ```
 
 确认后追加（`.gitignore` 不存在则创建）：
 
 ```bash
-printf '\n# git-flow 本地配置\n.claude/git-flow.json\n' >> .gitignore
+printf '\n# git-flow 本地配置\n.agents/git-flow.json\n' >> .gitignore
 ```
 
-只追加这一个路径，**不要写整个 `.claude/`**——该目录可能含团队共享配置（如 `.claude/settings.json`）。用户拒绝时保留现状，并提示该文件会被提交。
+写 `.gitignore` 时统一用 UTF-8。在 Windows 上不要用 PowerShell 的 `Add-Content` / `Set-Content`（默认走 ANSI 代码页，中文注释会写成 GBK），`Out-File -Encoding utf8` 或 bash 的 `printf` 都可以。
+
+只追加这一个路径，**不要写整个 `.agents/`**——该目录可能含团队共享内容（如 `.agents/skills/`）。用户拒绝时保留现状，并提示该文件会被提交。
 
 ### status
 
@@ -276,7 +284,7 @@ git rev-list --count origin/<prdBranch>..<prefix><slug>
 
 | 检查 | 方法 | 不通过时 |
 |------|------|---------|
-| 配置已初始化 | `.claude/git-flow.json` 存在 | 提示先执行 `git-flow init`，停止 |
+| 配置已初始化 | `.agents/git-flow.json` 存在 | 提示先执行 `git-flow init`，停止 |
 | 阶段已配置 | `<stage>` 在 `tagStage` 中存在 | 列出可用阶段，停止 |
 | 当前分支类型允许流向该目标 | 配置 `flow` 含该目标 | 提示该类型应先合哪个分支 |
 | 步序正确 | 见下方「步序校验」 | 提示应先执行前置步骤 |
