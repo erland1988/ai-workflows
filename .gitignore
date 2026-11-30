@@ -2,4 +2,8 @@ __pycache__/
 *.pyc
 *.pyo
 .wip/
+
+# AI 工具本地配置
 .claude/
+.cursor/
+.clinerules
