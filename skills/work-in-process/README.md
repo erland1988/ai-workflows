@@ -15,12 +15,17 @@ wip-feishu                    # 可选：手动上传设计文档到飞书
 
 # 会话中断后恢复
 wip-load "order-system-v2"    # 加载项目上下文（进度/决策/Git 状态）
+
+# 全自动：一条命令跑完整流程（新需求 / 续跑）
+wip-auto "订单系统重构"        # init → build → check → code → review → wip-doc
+wip-auto order-system-v2      # 从 ledger 断点续跑
 ```
 
-## 子技能（10 个）
+## 子技能（11 个）
 
 | 子技能 | 功能 | 详见 |
 |--------|------|------|
+| `wip-auto` | 全自动编排完整流程，仅在阻塞/超限时停下（交互模式不变） | `wip-auto.md` |
 | `wip-init` | 初始化项目结构，AI 自动概括标题 + 智能英文命名 | `wip-init.md` |
 | `wip-load` | 加载项目上下文，会话中断后恢复 | `wip-load.md` |
 | `wip-build` | 生成设计文档（总体+模块）+ 执行计划（Phase/Step） | `wip-build.md` |
@@ -59,6 +64,7 @@ wip-load "order-system-v2"    # 加载项目上下文（进度/决策/Git 状态
 - **子代理驱动**：全部编码走单个 implementer 子代理（实现 → 自审查 → 自修复 自循环），波内无依赖模块后台子代理并行，主会话任 coordinator
 - **自动归档 + 可选云备份**：review 通过后自动写入 `docs/wip/`，飞书上传按需执行
 - **Worktree 自动管理**：wip-code 自动创建 feature 分支、编码、合并、清理
+- **全自动流程**：`wip-auto "<描述>"` 一条命令从 init 跑到 wip-doc，默认不问确认、不上传飞书；check ≤3 轮、review ≤5 轮、implementer 失败重派 ≤1 次
 
 ## 技能内部结构
 
@@ -66,6 +72,7 @@ wip-load "order-system-v2"    # 加载项目上下文（进度/决策/Git 状态
 skills/work-in-process/
 ├── SKILL.md                    # 主技能定义 + 通用规则
 ├── README.md                   # 本文件
+├── wip-auto.md                 # 全自动编排（入口 / 断点续跑 / 停止线）
 ├── wip-init.md                 # 初始化项目结构
 ├── wip-load.md                 # 加载上下文，会话恢复
 ├── wip-build.md                # 生成设计文档 + 执行计划

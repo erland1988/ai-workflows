@@ -1,6 +1,6 @@
 ---
 name: work-in-process
-description: 当用户需要规划、设计、拆解一个开发需求，或提到 wip、技术方案、执行计划时使用。基于 .wip/ 目录管理设计与执行，支持多项目独立管理。
+description: 当用户需要规划、设计、拆解一个开发需求，或提到 wip、技术方案、执行计划时使用。基于 .wip/ 目录管理设计与执行，支持多项目独立管理；支持 wip-auto 全自动执行完整流程。
 ---
 
 # WorkInProcess
@@ -17,6 +17,7 @@ description: 当用户需要规划、设计、拆解一个开发需求，或提�
 - **自动归档**：wip-review 通过后自动写入 `docs/wip/`，飞书上传可选
 - **波次并行编码**：唯一编码路径——按依赖深度分层波次，波内无依赖模块后台子代理并行，波间串行（见 wip-code.md）
 - **子代理驱动**：全部编码走单个 implementer 子代理（实现 → 自审查 → 自修复 自循环），主会话任 coordinator
+- **全自动流水线**：`wip-auto "<描述>"` 一条命令从 init 跑到 wip-doc，仅在阻塞或超限时停下汇报（交互模式保持不变）
 
 ## 目录结构
 
@@ -61,10 +62,20 @@ wip-feishu → 上传飞书
 wip-load "订单系统重构" → 加载完整上下文（进度/决策/Git 状态）→ 继续工作
 ```
 
+## 执行模式
+
+| 模式 | 入口 | 行为 |
+|------|------|------|
+| 交互模式（默认） | 逐条 `wip-init` → `wip-build` → `wip-check` → `wip-code` → `wip-review` → `wip-doc` | 原有行为不变：每个阶段结束由用户决定下一步，保留文内各确认点 |
+| 全自动模式 | `wip-auto "<描述>"`（新需求）或 `wip-auto <project>`（续跑） | 一条命令自动走完 init → build → check → code → review → wip-doc；不问"确认开始"、不问飞书；仅在阻塞或超限时停下汇报，规则见 `wip-auto.md` |
+
+> 全自动模式只覆盖正常路径与本文列出的自动决策；`wip-rollback` / `wip-clear` 的二次确认永远保留，不由 wip-auto 自动执行。
+
 ## 子技能
 
 | 子技能 | 功能 |
 |--------|------|
+| `wip-auto` | 全自动编排 init → build → check → code → review → wip-doc（新入口，交互模式不变） |
 | `wip-init` | 初始化项目结构，智能命名 |
 | `wip-load` | 加载项目上下文，恢复中断的会话 |
 | `wip-build` | 生成设计文档（总体+模块）+ 执行计划 |
@@ -80,13 +91,13 @@ wip-load "订单系统重构" → 加载完整上下文（进度/决策/Git 状�
 
 | 类型 | 位置 | 说明 |
 |------|------|------|
-| 子技能 | `wip-*.md`（10 个） | 按子技能名直接访问，AI 直执行 |
+| 子技能 | `wip-*.md`（11 个） | 按子技能名直接访问，AI 直执行 |
 | 子代理提示词 | `subagents/` | `implementer.md`（实现 + 自审查 + 自修复 一体） |
 | 飞书上传 | 系统全局 `lark-cli` | AI 直接调用，无脚本 |
 
 各子技能详见对应 md 文件。子代理按模块粒度触发，详见 `wip-code.md`。
 
-**路由约定**：收到 `wip-doc` / `wip-feishu` 时直接进入对应技能执行，无需额外确认。
+**路由约定**：收到 `wip-auto` 时直接进入全自动模式；收到 `wip-doc` / `wip-feishu` 时直接进入对应技能执行，无需额外确认。
 
 ### 飞书上传：通用环境要求
 
@@ -113,6 +124,7 @@ lark-cli auth status     # identities.user.available 应为 true
 **自动更新时机**：
 | 命令 | 更新内容 |
 |------|----------|
+| `wip-auto` | 调度全流程；自动决策（标题/命名/假设）记入决策记录，check/review 轮次与 implementer 重派次数记入详细日志；wip-doc 成功后当前阶段 = done |
 | `wip-init` | 创建项目，当前阶段 = design |
 | `wip-build` | 标记设计+计划完成，更新模块列表，追加决策记录 |
 | `wip-check` | 标记检查通过/问题清单，当前阶段 = check |
@@ -183,6 +195,8 @@ lark-cli auth status     # identities.user.available 应为 true
 **归档/上传范围**：仅总体设计 + 各模块 `design.md`，`plan.md` 不纳入。
 
 ## 通用规则
+
+> 全自动模式（`wip-auto`）同样遵守以下通用规则；仅子技能文档中标注「全自动模式」的确认点差异适用。
 
 ### 编码边界（最高优先级）
 

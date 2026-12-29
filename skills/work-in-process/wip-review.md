@@ -90,6 +90,15 @@ description: 编码后复核（design/plan/源码 三者一致性校验，先修
 ✅ 审查通过
 ```
 
+## 全自动模式（由 wip-auto 调度）
+
+- **不询问飞书**：不问「是否上传到飞书」，不上传，不写 `feishu_uploaded`（除非用户启动 wip-auto 时明确要求上传）
+- **不自动调用 wip-doc**：审查通过并更新 ledger（审查 ✅）后直接返回 wip-auto，由 wip-auto 显式执行 `wip-doc {project}` 收尾（避免重复归档）
+- **轮次上限 5 轮**：每轮在 ledger 详细日志记录 `review_round_N`；第 5 轮结束仍有不一致 → 停止并汇报，不得标记通过
+- 续跑从 ledger 中已有的最大 `review_round` 继续计数，不重置
+- 审查中的修改规则（先修文档、后修代码）与交互模式相同；全部一致后直接返回 wip-auto，不等待用户
+- 交互模式保持原行为（通过后自动 wip-doc + 询问是否上传飞书）
+
 ## 与 implementer 子代理的关系
 
 | | implementer 子代理 | wip-review |

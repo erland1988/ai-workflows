@@ -229,6 +229,15 @@ test -f .wip/config.json && echo "EXISTS" || echo "NOT_FOUND"
 > ⚠️ **只产出 .wip/ 目录文件和 .claude/ 配置，禁止修改任何项目源码。** 编码从 wip-code 开始。
 ```
 
+## 全自动模式（由 wip-auto 调用）
+
+- 跳过步骤 0 的询问：描述由 wip-auto 传入
+- 跳过步骤 1 的标题确认：AI 直接提炼 `{description}` 并继续，不再等待 y/n 或自定义标题；决定写入 ledger「决策记录」（`[wip-auto]`）
+- 跳过步骤 2 的命名选择：直接取推荐的第 1 个项目名；决定写入 ledger「决策记录」（`[wip-auto]`）
+- `.wip/{project_name}` 已存在 → 不覆盖、不自动换名，按 wip-auto 的停止条件停下汇报
+- 步骤 3–7 照常执行；步骤 8 只输出简短汇报，不等待回复
+- 其余异常处理同下表
+
 ## 异常处理
 
 | 情况 | 处理方式 |

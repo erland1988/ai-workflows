@@ -79,3 +79,10 @@ docs/wip/                           ← wip-doc 首次执行时自动创建
 ## 本地文档操作
 
 `list / search / read / delete` 功能已移除。需要查看、搜索或删除归档时，直接用文件系统或编辑器操作 `docs/wip/`，无需额外命令。
+
+## 全自动模式（由 wip-auto 调用）
+
+- `{project}` 由 wip-auto 显式传入，不走「项目选择规则」中的询问分支
+- 不询问、不上传飞书（不触发 wip-feishu）
+- 归档成功：按执行流程第 6 步更新 ledger（记录 `doc_stored`），并将「当前阶段」置为 `done`
+- 归档失败：报告错误并返回失败；不置 `done`，由 wip-auto 停止汇报
